@@ -1,0 +1,292 @@
+# ============================================
+# .gitignore para Projeto Java/Maven
+# VRaptor 4 + Hibernate CRUD Exemplo
+# ============================================
+
+# ============================================
+# MAVEN
+# ============================================
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# ============================================
+# JAVA/JVM
+# ============================================
+*.class
+*.jar
+*.war
+*.ear
+*.zip
+*.tar.gz
+*.rar
+hs_err_pid*
+
+# ============================================
+# LOGS
+# ============================================
+logs/
+*.log
+log4j.log
+log4j2.log
+
+# ============================================
+# IDEs
+# ============================================
+
+## Eclipse
+.classpath
+.project
+.settings/
+.metadata/
+bin/
+tmp/
+*.tmp
+*.bak
+*.swp
+*~.nib
+local.properties
+.loadpath
+.recommenders
+
+## IntelliJ IDEA
+.idea/
+*.iws
+*.iml
+*.ipr
+out/
+.idea_modules/
+atlassian-ide-plugin.xml
+com_crashlytics_export_strings.xml
+crashlytics.properties
+crashlytics-build.properties
+fabric.properties
+
+## NetBeans
+nbproject/private/
+build/
+nbbuild/
+dist/
+nbdist/
+.nb-gradle/
+nbactions.xml
+
+## VS Code
+.vscode/
+.code-workspace
+*.code-workspace
+
+# ============================================
+# SISTEMA OPERACIONAL
+# ============================================
+
+## Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.cab
+*.msi
+*.msm
+*.msp
+*.lnk
+
+## macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+._*
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+.AppleDB
+.AppleDesktop
+Network Trash Folder
+Temporary Items
+.apdisk
+
+## Linux
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+.nfs*
+
+# ============================================
+# BANCO DE DADOS
+# ============================================
+*.db
+*.sqlite
+*.sqlite3
+*.mdb
+*.accdb
+
+# Arquivos de backup do MySQL
+*.sql~
+mysql_backup/
+
+# ============================================
+# SERVIDOR DE APLICAÇÃO
+# ============================================
+
+## Tomcat
+tomcat/
+catalina.base_IS_UNDEFINED/
+RUNNING.pid
+
+## JBoss/WildFly
+jboss/
+wildfly/
+standalone/
+domain/
+
+## Jetty
+jetty/
+
+# ============================================
+# ARQUIVOS DE BUILD/DEPLOY
+# ============================================
+*.ear
+*.war
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+
+# ============================================
+# ARQUIVOS TEMPORÁRIOS
+# ============================================
+*.tmp
+*.temp
+*.cache
+*.swp
+*.swo
+*~
+.~lock.*
+
+# ============================================
+# ARQUIVOS DE CONFIGURAÇÃO SENSÍVEIS
+# ============================================
+
+# Não versionar arquivos com senhas ou tokens
+.env
+.env.local
+.env.development
+.env.test
+.env.production
+secrets.properties
+credentials.json
+application-local.properties
+
+# Arquivo de configuração local do Hibernate
+# (descomente se quiser ter versões locais diferentes)
+# hibernate.cfg.xml
+
+# ============================================
+# NODE/NPM (se usar frontend com Node)
+# ============================================
+node_modules/
+npm-debug.log
+yarn-error.log
+package-lock.json
+yarn.lock
+
+# ============================================
+# OUTROS
+# ============================================
+
+# Arquivos de teste
+*.test
+test-output/
+test-results/
+
+# Cobertura de código
+coverage/
+*.cover
+.coverage
+.coverage.*
+htmlcov/
+jacoco/
+
+# JavaDoc gerado
+docs/javadoc/
+apidocs/
+
+# Arquivos de backup
+*.backup
+*.old
+*.orig
+
+# Arquivos compactados
+*.7z
+*.dmg
+*.gz
+*.iso
+*.tar
+*.tgz
+
+# Cache
+.cache/
+*.cache
+
+# Arquivos de instalação
+*.exe
+*.msi
+*.deb
+*.rpm
+
+# ============================================
+# ARQUIVOS ESPECÍFICOS DO PROJETO
+# ============================================
+
+# Diretório de uploads (se implementar)
+uploads/
+files/
+
+# Relatórios gerados
+reports/
+
+# Arquivos de migrations (se usar)
+# migrations/
+
+# ============================================
+# PERMITIR ALGUNS ARQUIVOS ESPECÍFICOS
+# ============================================
+
+# Permite o wrapper do Maven
+!.mvn/wrapper/maven-wrapper.jar
+
+# Permite configurações essenciais
+!src/main/resources/*.xml
+!src/main/resources/*.properties
+
+# ============================================
+# NOTAS
+# ============================================
+#
+# Este .gitignore é configurado para:
+# 1. Projetos Java/Maven
+# 2. Desenvolvimento web com VRaptor
+# 3. Múltiplos IDEs (Eclipse, IntelliJ, NetBeans)
+# 4. Múltiplos sistemas operacionais
+#
+# Ajuste conforme necessário para seu projeto específico.
+#
+# Para adicionar arquivos que já foram commitados ao .gitignore:
+# git rm --cached arquivo_ou_pasta
+# git commit -m "Remove arquivo do repositório"
+#
+# Para limpar cache completamente:
+# git rm -r --cached .
+# git add .
+# git commit -m "Atualiza .gitignore"

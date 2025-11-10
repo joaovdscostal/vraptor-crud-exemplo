@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Arquivo de configuração do CDI (Contexts and Dependency Injection).
+
+    Este arquivo é OBRIGATÓRIO para ativar o CDI na aplicação.
+    Mesmo vazio, sua presença indica ao container (Weld) que o CDI está ativo.
+
+    CDI permite:
+    - Injeção de dependências com @Inject
+    - Gerenciamento de ciclo de vida com @RequestScoped, @ApplicationScoped, etc
+    - Interceptors e Decorators
+    - Eventos e Observers
+    - Producers
+
+    No VRaptor 4, o CDI é usado extensivamente para:
+    - Injetar controllers, DAOs, services
+    - Gerenciar Session do Hibernate
+    - Injetar Result, Validator, etc nos controllers
+    - Gerenciar interceptors
+
+    bean-discovery-mode:
+    - all: Todas as classes são beans (padrão)
+    - annotated: Apenas classes com anotações CDI (@Named, @RequestScoped, etc)
+    - none: CDI desabilitado
+-->
+<beans xmlns="http://xmlns.jcp.org/xml/ns/javaee"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://xmlns.jcp.org/xml/ns/javaee
+                           http://xmlns.jcp.org/xml/ns/javaee/beans_1_1.xsd"
+       version="1.1"
+       bean-discovery-mode="all">
+
+    <!--
+        Este arquivo está intencionalmente vazio.
+        Configurações específicas podem ser adicionadas aqui se necessário.
+
+        Exemplos de configurações avançadas:
+
+        1. Alternativas (implementações substituíveis):
+        <alternatives>
+            <class>br.com.exemplo.service.ProdutoServiceImpl</class>
+        </alternatives>
+
+        2. Interceptors (ordem de execução):
+        <interceptors>
+            <class>br.com.exemplo.interceptor.LogInterceptor</class>
+            <class>br.com.exemplo.interceptor.TransactionInterceptor</class>
+        </interceptors>
+
+        3. Decorators:
+        <decorators>
+            <class>br.com.exemplo.decorator.AuditDecorator</class>
+        </decorators>
+    -->
+
+</beans>

@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE hibernate-configuration PUBLIC
+        "-//Hibernate/Hibernate Configuration DTD 3.0//EN"
+        "http://www.hibernate.org/dtd/hibernate-configuration-3.0.dtd">
+<hibernate-configuration>
+    <session-factory>
+
+        <property name="hibernate.connection.driver_class">com.mysql.cj.jdbc.Driver</property>
+
+        <property name="hibernate.connection.url">
+            jdbc:mysql://localhost:3306/vraptor_crud?useSSL=false&amp;serverTimezone=America/Sao_Paulo&amp;useUnicode=yes&amp;characterEncoding=UTF-8&amp;allowPublicKeyRetrieval=true
+        </property>
+
+        <!-- Usuário do banco de dados -->
+        <property name="hibernate.connection.username">root</property>
+
+        <!-- Senha do banco de dados -->
+        <property name="hibernate.connection.password">mysql</property>
+
+        <!-- ========== CONFIGURAÇÕES DO HIBERNATE ========== -->
+
+        <!--
+            Dialeto SQL para MySQL 8.
+            Define as particularidades do SQL do MySQL.
+        -->
+        <property name="hibernate.dialect">org.hibernate.dialect.MySQL8Dialect</property>
+
+        <!--
+            Exibe SQL no console (útil para debug).
+            Desabilite em produção para melhor performance.
+        -->
+        <property name="hibernate.show_sql">true</property>
+
+        <!--
+            Formata o SQL exibido no console.
+            Facilita leitura durante desenvolvimento.
+        -->
+        <property name="hibernate.format_sql">true</property>
+
+        <!--
+            Adiciona comentários no SQL gerado.
+            Útil para debug e monitoramento.
+        -->
+        <property name="hibernate.use_sql_comments">true</property>
+
+        <!--
+            Estratégia de geração/atualização do schema do banco.
+
+            Opções:
+            - validate: Apenas valida o schema (RECOMENDADO para produção)
+            - update: Atualiza o schema automaticamente (desenvolvimento)
+            - create: Cria o schema do zero (CUIDADO: apaga dados!)
+            - create-drop: Cria e depois remove (testes)
+            - none: Não faz nada
+        -->
+        <property name="hibernate.hbm2ddl.auto">update</property>
+
+        <!-- ========== CONFIGURAÇÕES DE POOL DE CONEXÕES ========== -->
+
+        <!--
+            Pool de conexões C3P0 (melhor que o padrão do Hibernate).
+
+            Alternativas:
+            - HikariCP (mais moderno e rápido)
+            - Apache DBCP
+            - Tomcat JDBC Pool
+        -->
+
+        <!-- Classe do pool de conexões -->
+        <property name="hibernate.connection.provider_class">
+            org.hibernate.connection.C3P0ConnectionProvider
+        </property>
+
+        <!-- Tamanho mínimo do pool -->
+        <property name="hibernate.c3p0.min_size">5</property>
+
+        <!-- Tamanho máximo do pool -->
+        <property name="hibernate.c3p0.max_size">20</property>
+
+        <!-- Timeout de conexão (em segundos) -->
+        <property name="hibernate.c3p0.timeout">300</property>
+
+        <!-- Número máximo de statements preparados (cache) -->
+        <property name="hibernate.c3p0.max_statements">50</property>
+
+        <!-- Intervalo de teste de conexões ociosas (em segundos) -->
+        <property name="hibernate.c3p0.idle_test_period">3000</property>
+
+        <!-- ========== CONFIGURAÇÕES DE CACHE ========== -->
+
+        <!--
+            Cache de segundo nível (desabilitado por padrão).
+            Para habilitar, use EhCache ou outro provider.
+        -->
+        <property name="hibernate.cache.use_second_level_cache">false</property>
+
+        <!-- Cache de queries -->
+        <property name="hibernate.cache.use_query_cache">false</property>
+
+        <!-- ========== CONFIGURAÇÕES DE ENCODING ========== -->
+
+        <!-- Encoding de caracteres -->
+        <property name="hibernate.connection.characterEncoding">utf8</property>
+        <property name="hibernate.connection.useUnicode">true</property>
+
+        <!-- ========== CONFIGURAÇÕES DE CONTEXTO ========== -->
+
+        <!--
+            Contexto da sessão (thread ou jta).
+            Para web, use 'thread' ou managed.
+        -->
+        <property name="hibernate.current_session_context_class">thread</property>
+
+        <!-- ========== MAPEAMENTO DE ENTIDADES ========== -->
+
+        <!--
+            Lista das classes de entidade mapeadas.
+            Cada classe @Entity deve ser declarada aqui.
+        -->
+
+    </session-factory>
+</hibernate-configuration>
