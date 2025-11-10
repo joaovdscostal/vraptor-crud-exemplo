@@ -34,11 +34,12 @@ public abstract class HibernateDao<T> implements Serializable {
     private static final long serialVersionUID = 1L;
 
     /**
-     * Sessão do Hibernate injetada pelo HibernateInterceptor.
-     * A sessão é gerenciada por requisição (request-scoped).
+     * Obtém a sessão do Hibernate da Thread atual.
+     * Gerenciada pelo HibernateInterceptor (request-scoped).
      */
-    @Inject
-    private Session session;
+    private Session getSession() {
+        return br.com.exemplo.util.HibernateUtil.currentSession();
+    }
 
     /**
      * Classe da entidade, descoberta automaticamente em tempo de execução
@@ -57,15 +58,6 @@ public abstract class HibernateDao<T> implements Serializable {
     }
 
     /**
-     * Retorna a sessão atual do Hibernate.
-     *
-     * @return Session do Hibernate
-     */
-    protected Session getSession() {
-        return session;
-    }
-
-    /**
      * Salva uma nova entidade no banco de dados.
      *
      * Demonstra:
@@ -75,7 +67,7 @@ public abstract class HibernateDao<T> implements Serializable {
      * @param entidade Entidade a ser salva
      */
     public void salva(T entidade) {
-        session.persist(entidade);
+        getSession().persist(entidade);
     }
 
     /**
@@ -89,7 +81,7 @@ public abstract class HibernateDao<T> implements Serializable {
      * @return Entidade atualizada e gerenciada
      */
     public T atualiza(T entidade) {
-        return (T) session.merge(entidade);
+        return (T) getSession().merge(entidade);
     }
 
     /**
@@ -102,7 +94,7 @@ public abstract class HibernateDao<T> implements Serializable {
      * @param entidade Entidade a ser removida
      */
     public void remove(T entidade) {
-        session.delete(entidade);
+        getSession().delete(entidade);
     }
 
     /**
@@ -132,7 +124,7 @@ public abstract class HibernateDao<T> implements Serializable {
      * @return Entidade encontrada ou null
      */
     public T buscaPorId(Long id) {
-        return session.get(classe, id);
+        return getSession().get(classe, id);
     }
 
     /**
@@ -147,7 +139,7 @@ public abstract class HibernateDao<T> implements Serializable {
      */
     @SuppressWarnings("unchecked")
     public List<T> listaTodos() {
-        Criteria criteria = session.createCriteria(classe);
+        Criteria criteria = getSession().createCriteria(classe);
         criteria.addOrder(Order.asc("id"));
         return criteria.list();
     }
@@ -163,7 +155,7 @@ public abstract class HibernateDao<T> implements Serializable {
      */
     public Long contaTodos() {
         String hql = "SELECT COUNT(e) FROM " + classe.getSimpleName() + " e";
-        return (Long) session.createQuery(hql).uniqueResult();
+        return (Long) getSession().createQuery(hql).uniqueResult();
     }
 
     /**
@@ -183,7 +175,7 @@ public abstract class HibernateDao<T> implements Serializable {
      */
     @SuppressWarnings("unchecked")
     public List<T> buscaPorCampo(String nomeCampo, Object valor) {
-        Criteria criteria = session.createCriteria(classe);
+        Criteria criteria = getSession().createCriteria(classe);
         criteria.add(Restrictions.eq(nomeCampo, valor));
         return criteria.list();
     }
@@ -205,7 +197,7 @@ public abstract class HibernateDao<T> implements Serializable {
      */
     @SuppressWarnings("unchecked")
     public List<T> buscaPorTexto(String nomeCampo, String texto) {
-        Criteria criteria = session.createCriteria(classe);
+        Criteria criteria = getSession().createCriteria(classe);
         criteria.add(Restrictions.ilike(nomeCampo, "%" + texto + "%"));
         return criteria.list();
     }
@@ -223,7 +215,7 @@ public abstract class HibernateDao<T> implements Serializable {
     public boolean existe(String nomeCampo, Object valor) {
         String hql = "SELECT COUNT(e) FROM " + classe.getSimpleName() +
                      " e WHERE e." + nomeCampo + " = :valor";
-        Long count = (Long) session.createQuery(hql)
+        Long count = (Long) getSession().createQuery(hql)
                 .setParameter("valor", valor)
                 .uniqueResult();
         return count > 0;
@@ -236,7 +228,7 @@ public abstract class HibernateDao<T> implements Serializable {
      * @param entidade Entidade a ser recarregada
      */
     public void refresh(T entidade) {
-        session.refresh(entidade);
+        getSession().refresh(entidade);
     }
 
     /**
@@ -244,7 +236,7 @@ public abstract class HibernateDao<T> implements Serializable {
      * Por padrão, Hibernate faz flush automaticamente.
      */
     public void flush() {
-        session.flush();
+        getSession().flush();
     }
 
     /**
@@ -252,6 +244,6 @@ public abstract class HibernateDao<T> implements Serializable {
      * Útil para testes ou quando precisa limpar memória.
      */
     public void clear() {
-        session.clear();
+        getSession().clear();
     }
 }

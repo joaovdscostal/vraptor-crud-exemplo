@@ -66,10 +66,7 @@
             - Tomcat JDBC Pool
         -->
 
-        <!-- Classe do pool de conexões -->
-        <property name="hibernate.connection.provider_class">
-            org.hibernate.connection.C3P0ConnectionProvider
-        </property>
+        <!-- C3P0 é detectado automaticamente no Hibernate 5.6+ -->
 
         <!-- Tamanho mínimo do pool -->
         <property name="hibernate.c3p0.min_size">5</property>

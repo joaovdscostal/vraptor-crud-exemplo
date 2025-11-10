@@ -20,17 +20,14 @@ A aplicação gerencia duas entidades: **Grupos** (categorias de produtos) e **P
 mvn clean install
 ```
 
-### Executar com plugin Maven do Tomcat
-```bash
-mvn tomcat7:run
-```
-Acessar em: http://localhost:8080
-
 ### Empacotar WAR para deploy
 ```bash
 mvn package
 ```
 Arquivo WAR estará em: `target/vraptor-crud-exemplo.war`
+
+### Deploy no Tomcat
+Copie o WAR para `$CATALINA_HOME/webapps/` e inicie o Tomcat.
 
 ### Configurar banco de dados
 ```bash
@@ -39,108 +36,227 @@ mysql -u root -p < database.sql
 
 ## Configuração
 
-### Conexão com Banco de Dados
+### Banco de Dados
 Edite `src/main/resources/hibernate.cfg.xml`:
-- Padrão: `jdbc:mysql://localhost:3306/vraptor_crud`
+- URL: `jdbc:mysql://localhost:3306/vraptor_crud`
 - Usuário: `root`
-- Senha: `mysql` (altere conforme necessário)
+- Senha: `mysql`
+
+### Estrutura de Diretórios
+O projeto usa a estrutura padrão Maven:
+- **Código Java**: `src/main/java/`
+- **Recursos**: `src/main/resources/`
+- **Web**: `src/main/webapp/`
+- **WEB-INF**: `src/main/webapp/WEB-INF/`
 
 ## Arquitetura
 
 ### Fluxo de Processamento de Requisições
 
-O VRaptor usa um padrão de **cadeia de interceptors** para processar requisições:
+1. **Requisição HTTP chega** → VRaptor Filter
+2. **VRaptorInitialized Event** → `HibernateUtil.init()` inicializa SessionFactory (apenas na primeira vez)
+3. **HibernateInterceptor.intercept()** → Abre Session via `HibernateUtil.openSession()`
+4. **TransactionInterceptor.intercept()** → Inicia transação
+5. **Controller** executa lógica de negócio
+6. **TransactionInterceptor** → Commit (sucesso) ou Rollback (exceção)
+7. **RequestSucceded Event** → `HibernateInterceptor.after()` fecha Session via `HibernateUtil.closeCurrentSession()`
 
-1. **Requisição HTTP chega**
-2. **HibernateInterceptor** (`src/main/java/br/com/exemplo/interceptor/HibernateInterceptor.java`)
-   - Abre a Session do Hibernate (padrão Session-per-Request)
-   - Session é armazenada no CDI e injetada nos DAOs
-3. **TransactionInterceptor** (`src/main/java/br/com/exemplo/interceptor/TransactionInterceptor.java`)
-   - Inicia transação de banco de dados
-   - Envolve a execução do controller
-4. **Controller** executa lógica de negócio
-5. **TransactionInterceptor** faz commit (sucesso) ou rollback (exceção)
-6. **HibernateInterceptor** fecha a Session do Hibernate
-7. **Response** é renderizado
+### VRaptor 4 - Configuração Importante
 
-Isso garante gerenciamento adequado de recursos e tratamento automático de transações.
+**VRaptor 4.2.0-RC2 se auto-registra via Servlet 3.0+**. O `web.xml` deve conter APENAS:
+- Listener do Weld: `org.jboss.weld.environment.servlet.Listener`
+- Parâmetros de configuração do VRaptor
+
+**NÃO adicione** filtro manual do VRaptor no web.xml - ele se registra automaticamente!
+
+### Padrão de Interceptors (VRaptor 4)
+
+Interceptors no VRaptor 4 devem:
+- Implementar interface `br.com.caelum.vraptor.interceptor.Interceptor`
+- Usar anotação `@Intercepts`
+- Ter escopo `@RequestScoped`
+- Implementar `accepts()` e `intercept()`
+
+**Exemplo correto:**
+```java
+@RequestScoped
+@Intercepts
+public class HibernateInterceptor implements Interceptor {
+    @Override
+    public boolean accepts(ControllerMethod method) {
+        return true;
+    }
+
+    @Override
+    public void intercept(InterceptorStack stack, ControllerMethod method, Object controllerInstance) {
+        HibernateUtil.openSession();
+        stack.next(method, controllerInstance);
+    }
+
+    public void after(@Observes RequestSucceded event) {
+        HibernateUtil.closeCurrentSession();
+    }
+}
+```
+
+**Ordem de execução:** Use `@Intercepts(after = OutroInterceptor.class)` para controlar ordem.
+
+### HibernateUtil - Padrão ThreadLocal
+
+O `HibernateUtil` usa **ThreadLocal** para armazenar a Session:
+
+```java
+@ApplicationScoped
+public class HibernateUtil {
+    private static SessionFactory sessionFactory;
+    private static ThreadLocal<Session> sessions = new ThreadLocal<>();
+
+    public void init(@Observes VRaptorInitialized event) {
+        // Inicializa SessionFactory quando VRaptor inicia
+    }
+
+    public static Session openSession() {
+        // Abre ou retorna Session da thread atual
+    }
+
+    public static void closeCurrentSession() {
+        // Fecha Session da thread atual
+    }
+
+    public static Session currentSession() {
+        // Retorna Session da thread atual
+    }
+}
+```
+
+**DAOs obtêm Session via:** `HibernateUtil.currentSession()` (não via injeção `@Inject`)
 
 ### Padrão DAO Genérico
 
-O projeto usa um padrão de **classe base DAO genérica**:
+```java
+public abstract class HibernateDao<T> {
+    private Session getSession() {
+        return HibernateUtil.currentSession();
+    }
 
-- `HibernateDao<T>` (`src/main/java/br/com/exemplo/dao/HibernateDao.java`): Classe base abstrata com operações CRUD comuns
-  - Usa Generics do Java e Reflection para determinar tipo da entidade em tempo de execução
-  - Session é injetada via CDI (`@Inject private Session session`)
-  - Fornece: `salva()`, `atualiza()`, `remove()`, `buscaPorId()`, `listaTodos()`, `buscaPorCampo()`, `buscaPorTexto()`
+    public void salva(T entidade) {
+        getSession().persist(entidade);
+    }
+    // ... outros métodos CRUD
+}
+```
 
-DAOs específicos estendem essa classe base e adicionam métodos específicos da entidade.
+DAOs específicos estendem `HibernateDao<Entidade>`.
 
-### Convenção de Roteamento do VRaptor
+### CDI e Eventos
 
-VRaptor usa **convenção sobre configuração** para roteamento de URLs:
+O projeto usa eventos CDI para gerenciar ciclo de vida:
+- **VRaptorInitialized**: Inicializa SessionFactory
+- **RequestSucceded**: Fecha Session após requisição bem-sucedida
 
-- Nome da classe Controller determina caminho base: `GrupoController` → `/grupos`
-- Nome do método determina ação: `index()` → `/grupos`, `novo()` → `/grupos/novo`
-- Parâmetros do método viram parâmetros de URL: `edita(Long id)` → `/grupos/{id}`
-- Métodos HTTP mapeados via anotações: `@Get`, `@Post`, `@Put`, `@Delete`
+## Dependências Críticas
 
-### CDI e Injeção de Dependências
+### JBoss Logging - Conflito de Versões
 
-A aplicação usa CDI para injeção de dependências:
-- `beans.xml` em `WEB-INF/` habilita CDI
-- Listener do Weld em `web.xml` inicializa container CDI
-- Use `@Inject` para injeção de dependências
-- Session do Hibernate tem escopo de requisição e é gerenciada por interceptors
+**IMPORTANTE**: Hibernate 5.6 requer jboss-logging 3.3.1+, mas Weld 2.1.2 traz versão antiga.
 
-### Resolução de Views
+**Solução**: Excluir jboss-logging de todas as dependências e adicionar versão explícita:
 
-VRaptor resolve views por convenção:
-- Controller: `GrupoController.index()` → View: `/WEB-INF/jsp/grupos/index.jsp`
-- Views ficam em `src/main/webapp/WEB-INF/jsp/{controller}/{action}.jsp`
-- Layouts compartilhados em `src/main/webapp/WEB-INF/jsp/layout/`
+```xml
+<!-- Em weld-servlet-core, weld-core-impl, hibernate-core, hibernate-c3p0 -->
+<exclusions>
+    <exclusion>
+        <artifactId>jboss-logging</artifactId>
+        <groupId>org.jboss.logging</groupId>
+    </exclusion>
+</exclusions>
 
-## Padrões Principais Utilizados
+<!-- Adicionar versão explícita -->
+<dependency>
+    <groupId>org.jboss.logging</groupId>
+    <artifactId>jboss-logging</artifactId>
+    <version>3.3.1.Final</version>
+</dependency>
+```
 
-### Interceptors
-Localizados em `src/main/java/br/com/exemplo/interceptor/`:
-- **HibernateInterceptor**: Gerencia ciclo de vida da Session (abrir/fechar)
-- **TransactionInterceptor**: Gerencia transações de banco de dados (begin/commit/rollback)
-- **LogInterceptor**: Registra informações de requisição/resposta
-- **AuthInterceptor**: Autenticação/autorização (se implementado)
+### Bean Validation
 
-Interceptors usam anotações `@Intercepts` e `@AroundCall`.
+Use `hibernate-validator-cdi` (não `hibernate-validator`):
+```xml
+<dependency>
+    <groupId>org.hibernate</groupId>
+    <artifactId>hibernate-validator-cdi</artifactId>
+    <version>5.1.1.Final</version>
+</dependency>
+```
 
-### Converters
-Localizados em `src/main/java/br/com/exemplo/converter/`:
-- Conversores de tipo customizados para binding de parâmetros de requisição
-- Exemplo: `BigDecimalConverter` trata formatação decimal com suporte a locale
+A versão CDI já fornece integração automática com CDI, eliminando necessidade de producers manuais.
 
-### Entidades do Modelo
-Localizadas em `src/main/java/br/com/exemplo/model/`:
-- Entidades JPA com anotações Hibernate
-- Usam Lombok `@Data`, `@NoArgsConstructor`, `@AllArgsConstructor` para reduzir boilerplate
-- Relacionamentos definidos com `@ManyToOne`, `@OneToMany`, etc.
+### Hibernate C3P0
 
-## Notas Importantes
+Hibernate 5.6+ detecta C3P0 automaticamente. **NÃO configure** `hibernate.connection.provider_class` no hibernate.cfg.xml.
 
-### Configuração do Hibernate
-- Usa **Criteria API depreciada** (estilo pré-JPA 2.0) - intencional para fins educacionais
-- `hibernate.hbm2ddl.auto` definido como `update` - mudanças nas entidades atualizarão schema automaticamente
-- Connection pooling C3P0 configurado em `hibernate.cfg.xml`
+Apenas adicione a dependência:
+```xml
+<dependency>
+    <groupId>org.hibernate</groupId>
+    <artifactId>hibernate-c3p0</artifactId>
+    <version>${hibernate.version}</version>
+</dependency>
+```
 
-### Gerenciamento de Session
-- Session tem **escopo de requisição** (uma session por requisição HTTP)
-- Session é gerenciada pelo HibernateInterceptor, nunca abra/feche manualmente em DAOs ou Controllers
-- Session é injetada via CDI: `@Inject private Session session`
+## Troubleshooting
 
-### Gerenciamento de Transações
-- Transações são **automáticas** via TransactionInterceptor
-- Todos os métodos de controller rodam dentro de uma transação
-- Exceções disparam rollback automático
+### Erro: "Dependencies were not set. Do you have a Weld/CDI listener setup?"
 
-### Dicas de Desenvolvimento
-- Ao adicionar novas entidades, classes são auto-descobertas pelo Hibernate (não precisa mapeamento manual em hibernate.cfg.xml)
-- Controllers devem focar em questões HTTP e delegar para DAOs o acesso a dados
-- Use objeto `Result` (injetado em controllers) para redirects e dados de view
-- Para respostas JSON, use serialização JSON integrada do VRaptor ou Gson
+**Causa**: VRaptor não encontrou listener do Weld no web.xml.
+
+**Solução**: Verificar web.xml tem:
+```xml
+<listener>
+    <listener-class>org.jboss.weld.environment.servlet.Listener</listener-class>
+</listener>
+```
+
+### Erro: "NoSuchMethodError: org.jboss.logging.Logger.debugf"
+
+**Causa**: Conflito de versão do jboss-logging.
+
+**Solução**: Adicionar exclusões e versão explícita 3.3.1.Final (veja seção Dependências Críticas).
+
+### Erro: "Unable to create requested service [ConnectionProvider]"
+
+**Causa**: Classe antiga do C3P0 configurada no hibernate.cfg.xml.
+
+**Solução**: Remover linha `<property name="hibernate.connection.provider_class">` - detectado automaticamente.
+
+### Erro: "Unsatisfied dependencies for type Validator"
+
+**Causa**: Usando `hibernate-validator` ao invés de `hibernate-validator-cdi`.
+
+**Solução**: Trocar dependência para `hibernate-validator-cdi` versão 5.1.1.Final.
+
+## Convenções de Roteamento
+
+- `GrupoController` → `/grupos`
+- `index()` → `/grupos`
+- `novo()` → `/grupos/novo`
+- `edita(Long id)` → `/grupos/{id}`
+- Anotações: `@Get`, `@Post`, `@Put`, `@Delete`
+
+## Resolução de Views
+
+- Controller: `GrupoController.index()`
+- View: `/WEB-INF/jsp/grupos/index.jsp`
+- Layouts: `/WEB-INF/jsp/layout/`
+
+## Dicas Importantes
+
+1. **Nunca adicione filtro do VRaptor manualmente** no web.xml - ele se auto-registra
+2. **Session é ThreadLocal** - obtida via `HibernateUtil.currentSession()`
+3. **Interceptors implementam interface** `Interceptor` (não usam `@AroundCall`)
+4. **Fechamento de Session** via evento `@Observes RequestSucceded`
+5. **Dependências do Weld e Hibernate** devem excluir jboss-logging
+6. **Use hibernate-validator-cdi** para Bean Validation com CDI
+7. **C3P0 é auto-detectado** no Hibernate 5.6+ (não configure provider_class)
+8. **Estrutura de pastas** deve seguir padrão Maven (`src/main/webapp`, não `WebContent`)
